@@ -42,9 +42,50 @@
 
 В центре находится издательская система. С ней работают шесть групп пользователей из ЛР № 1. Платёжный провайдер SH-07 показан как внешняя программная система. Почтовый сервис и складская система конкретизируют способ доставки ссылок и передачи печатных заказов из предположений A-05 и A-06.
 
-![C4 L1. Шесть пользовательских ролей, издательская система и три внешние интеграции](./docs/c4/01-context.png)
+![C4 L1. Шесть пользовательских ролей, издательская система и три внешние интеграции]
+<img width="1420" height="1008" alt="01-context" src="https://github.com/user-attachments/assets/059ee9d8-e04e-41ff-8c4c-f2bb3b92b221" />
 
-[Открыть PNG в полном размере](./docs/c4/01-context.png) · [Исходник PlantUML](./docs/c4/01-context.puml)
+
+[Upload@startuml
+!include <C4/C4_Context>
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName DejaVu Sans
+skinparam titleFontColor #173752
+skinparam titleFontSize 22
+skinparam dpi 145
+skinparam nodesep 40
+skinparam ranksep 48
+skinparam shadowing false
+hide stereotype
+UpdateElementStyle("person", $bgColor="#254562", $fontColor="#FFFFFF", $borderColor="#254562")
+UpdateElementStyle("system", $bgColor="#125785", $fontColor="#FFFFFF", $borderColor="#125785")
+UpdateElementStyle("external_system", $bgColor="#526371", $fontColor="#FFFFFF", $borderColor="#526371")
+title C4 · L1   |   Контекст издательской системы
+
+Person(author, "Автор", $type="Person")
+Person(reviewer, "Рецензент", $type="Person")
+Person(lit, "Литературный редактор", $type="Person")
+Person(tech, "Технический редактор", $type="Person")
+Person(publisher, "Издатель", $type="Person")
+Person(buyer, "Покупатель", $type="Person")
+System(sys, "Издательская система", "Готовит рукописи, продаёт издания\nи открывает покупателям бета-главы.", $type="System")
+System_Ext(pay, "Платёжный провайдер", "Проводит оплату заказа.", $type="External System")
+System_Ext(mail, "Почтовый сервис", "Доставляет письма с личными ссылками.", $type="External System")
+System_Ext(wh, "Складская система", "Принимает печатные заказы к отгрузке.", $type="External System")
+
+Rel_D(author, sys, "Публикует версии,\nоценивает правки", "HTTPS")
+Rel_D(reviewer, sys, "Читает версию,\nотправляет рецензию", "HTTPS")
+Rel_D(lit, sys, "Редактирует текст\nрабочей копии", "HTTPS")
+Rel_U(tech, sys, "Правит оформление\nрабочей копии", "HTTPS")
+Rel_U(publisher, sys, "Подтверждает выпуск\nвыбранной версии", "HTTPS")
+Rel_U(buyer, sys, "Покупает издание,\nоткрывает библиотеку", "HTTPS")
+Rel_D(sys, pay, "Создаёт платёж", "HTTPS / REST")
+Rel_U(pay, sys, "Сообщает результат", "HTTPS / webhook")
+Rel_R(sys, mail, "Передаёт письмо\nдля покупателя", "HTTPS / REST")
+Rel_L(sys, wh, "Передаёт оплаченный\nзаказ в переплёте", "HTTPS / REST")
+@enduml
+ing 01-context.puml…]()
+
 
 ### Описание элементов
 
@@ -78,9 +119,45 @@
 
 Система включает два отдельно развёртываемых приложения и одно хранилище. Веб-приложение формирует страницы CMS и магазина на сервере. Обработчик доставки работает отдельным процессом и запрашивает задания у веб-приложения по внутреннему HTTPS/REST API.
 
-![C4 L2. Веб-приложение, обработчик доставки, PostgreSQL и взаимодействия с внешними системами](./docs/c4/02-containers.png)
+![C4 L2. Веб-приложение, обработчик доставки, PostgreSQL и взаимодействия с внешними системами]
 
-[Открыть PNG в полном размере](./docs/c4/02-containers.png) · [Исходник PlantUML](./docs/c4/02-containers.puml)
+<img width="2159" height="861" alt="02-containers" src="https://github.com/user-attachments/assets/ef364b63-881d-4e1b-8c79-7fdaa7b057f5" />
+
+[U@startuml
+!include <C4/C4_Container>
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName DejaVu Sans
+skinparam titleFontColor #173752
+skinparam titleFontSize 22
+skinparam dpi 145
+skinparam nodesep 40
+skinparam ranksep 48
+skinparam shadowing false
+hide stereotype
+UpdateElementStyle("person", $bgColor="#254562", $fontColor="#FFFFFF", $borderColor="#254562")
+UpdateElementStyle("system", $bgColor="#125785", $fontColor="#FFFFFF", $borderColor="#125785")
+UpdateElementStyle("external_system", $bgColor="#526371", $fontColor="#FFFFFF", $borderColor="#526371")
+UpdateElementStyle("container", $bgColor="#176593", $fontColor="#FFFFFF", $borderColor="#176593")
+title C4 · L2   |   Контейнеры издательской системы
+
+System_Boundary(system, "Издательская система") {
+  Container(web, "Веб-приложение\n<size:11>[Container: Web / API]</size>", "Python, Django", "Редакционная CMS, витрина магазина,\nличная библиотека и выпуск глав.")
+  Container(worker, "Обработчик доставки\n<size:11>[Container: Worker]</size>", "Python, HTTPX", "Забирает задания на письмо или отгрузку\nи передаёт их внешнему сервису.")
+  ContainerDb(db, "База издательства\n<size:11>[Container: Database]</size>", "PostgreSQL 16", "Версии, рецензии, заказы, права чтения\nи журнал исходящих заданий.")
+}
+System_Ext(pay, "Платёжный провайдер", "Проводит оплату заказа.", $type="External System")
+System_Ext(mail, "Почтовый сервис", "Доставляет письмо покупателю.", $type="External System")
+System_Ext(wh, "Складская система", "Принимает заказ к отгрузке.", $type="External System")
+
+Rel_L(web, pay, "Создаёт платёж", "HTTPS / REST")
+Rel_R(pay, web, "Сообщает результат", "HTTPS / webhook")
+Rel_D(web, db, "Читает данные, сохраняет\nизменения в транзакции", "SQL / TLS")
+Rel_L(worker, web, "Резервирует задания,\nсообщает результат", "HTTPS / REST")
+Rel_D(worker, mail, "Передаёт письмо с личной ссылкой", "HTTPS / REST")
+Rel_D(worker, wh, "Регистрирует отгрузку по заказу", "HTTPS / REST")
+@enduml
+ploading 02-containers.puml…]()
+
 
 ### Описание контейнеров
 
@@ -100,9 +177,61 @@
 
 Веб-приложение проверяет, достаточно ли подтверждения для исполнения заказа, и определяет, кому разрешено читать выбранную версию. Внутри границы контейнера показаны девять компонентов. На обеих компонентных схемах «вызов» означает обращение между компонентами внутри одного процесса.
 
-![C4 L3. Девять компонентов веб-приложения и их зависимости](./docs/c4/03-components-web.png)
+![C4 L3. Девять компонентов веб-приложения и их зависимости]
+<img width="1915" height="1680" alt="03-components-web" src="https://github.com/user-attachments/assets/6b18179d-7a8f-44ef-ab83-e4351a0e9cdc" />
 
-[Открыть PNG в полном размере](./docs/c4/03-components-web.png) · [Исходник PlantUML](./docs/c4/03-components-web.puml)
+[Uploa@startuml
+!include <C4/C4_Component>
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName DejaVu Sans
+skinparam titleFontColor #173752
+skinparam titleFontSize 22
+skinparam dpi 145
+skinparam nodesep 40
+skinparam ranksep 48
+skinparam shadowing false
+hide stereotype
+UpdateElementStyle("person", $bgColor="#254562", $fontColor="#FFFFFF", $borderColor="#254562")
+UpdateElementStyle("system", $bgColor="#125785", $fontColor="#FFFFFF", $borderColor="#125785")
+UpdateElementStyle("external_system", $bgColor="#526371", $fontColor="#FFFFFF", $borderColor="#526371")
+UpdateElementStyle("container", $bgColor="#176593", $fontColor="#FFFFFF", $borderColor="#176593")
+UpdateElementStyle("component", $bgColor="#E4F1F7", $fontColor="#173752", $borderColor="#4881A2")
+title C4 · L3   |   Веб-приложение
+
+Container_Boundary(bound, "Веб-приложение") {
+  Component(ctrl, "Веб-контроллеры\n<size:11>[Component]</size>", "Django views", "Принимают действия в CMS и магазине.")
+  Component(ed, "Редакционный процесс\n<size:11>[Component]</size>", "Python · Application Service", "Версии, рецензии и редактура.\nFR-01–FR-08")
+  Component(sale, "Продажи и библиотека\n<size:11>[Component]</size>", "Python · Application Service", "Заказ, оплата и доступ к изданию.\nFR-09, FR-10, FR-12")
+  Component(release, "Выпуск главы\n<size:11>[Component]</size>", "Python · Application Service", "Фиксирует аудиторию и выдаёт права.\nFR-11")
+  Component(rules, "Правила выпуска\n<size:11>[Component]</size>", "Python · Domain Service", "Критерии отбора и ключ права.\nFR-11")
+  Component(repo, "Репозитории и транзакции\n<size:11>[Component]</size>", "Django ORM / SQL", "Сохраняют версии, покупки и права.")
+  Component(pay, "Платёжный адаптер\n<size:11>[Component]</size>", "Django view / HTTPX", "Создаёт платёж, проверяет webhook.\nFR-09, FR-10")
+  Component(outbox, "Журнал заданий\n<size:11>[Component]</size>", "Python / Django ORM", "Регистрирует, резервирует и завершает\nзадания на письмо или отгрузку.")
+  Component(jobs, "Контроллер заданий\n<size:11>[Component]</size>", "Django REST API", "Принимает запросы обработчика.")
+}
+ContainerDb(db, "База издательства\n<size:11>[Container: Database]</size>", "PostgreSQL 16")
+Container(worker, "Обработчик доставки\n<size:11>[Container: Worker]</size>", "Python, HTTPX")
+System_Ext(provider, "Платёжный провайдер", $type="External System")
+
+Rel_D(ctrl, ed, "Передаёт правки и рецензии", "вызов")
+Rel_D(ctrl, sale, "Обслуживает покупателя", "вызов")
+Rel_D(ctrl, release, "Подтверждает выпуск", "вызов")
+Rel_D(release, rules, "Получает критерии", "вызов")
+Rel_D(ed, repo, "Читает / пишет главы", "вызов")
+Rel_D(sale, repo, "Читает / пишет покупки", "вызов")
+Rel_D(release, repo, "Выдаёт права по выборке", "вызов")
+Rel_D(repo, outbox, "Публикует задания", "вызов в транзакции")
+Rel_D(repo, db, "Читает / пишет данные", "SQL / TLS")
+Rel_D(outbox, db, "Пишет задания и статусы", "SQL / TLS")
+Rel_R(jobs, outbox, "Резервирует / завершает", "вызов")
+Rel_U(worker, jobs, "Запрашивает пакет / сдаёт результат", "HTTPS / REST")
+Rel_D(sale, pay, "Запрашивает платёж", "вызов")
+Rel_U(pay, sale, "Передаёт результат", "вызов")
+Rel_D(pay, provider, "Создаёт платёж", "HTTPS / REST")
+Rel_U(provider, pay, "Сообщает результат", "HTTPS / webhook")
+@enduml
+ding 03-components-web.puml…]()
+
 
 ### Описание компонентов
 
@@ -130,9 +259,52 @@
 
 Обработчик получает уже подготовленное задание с адресатом или номером печатного заказа. Внутри его границы шесть компонентов. Входной точкой служит цикл опроса внутреннего API, поэтому повторная отправка письма не требует нового решения издателя.
 
-![C4 L3. Цикл получения заданий, диспетчер, правила повтора и два внешних адаптера](./docs/c4/04-components-worker.png)
+![C4 L3. Цикл получения заданий, диспетчер, правила повтора и два внешних адаптера]
 
-[Открыть PNG в полном размере](./docs/c4/04-components-worker.png) · [Исходник PlantUML](./docs/c4/04-components-worker.puml)
+<img width="1431" height="1276" alt="04-components-worker" src="https://github.com/user-attachments/assets/52a356a7-af2f-49bb-8743-65fcfe40c6f2" />
+
+
+[Uploading 04-compon@startuml
+!include <C4/C4_Component>
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName DejaVu Sans
+skinparam titleFontColor #173752
+skinparam titleFontSize 22
+skinparam dpi 145
+skinparam nodesep 40
+skinparam ranksep 48
+skinparam shadowing false
+hide stereotype
+UpdateElementStyle("person", $bgColor="#254562", $fontColor="#FFFFFF", $borderColor="#254562")
+UpdateElementStyle("system", $bgColor="#125785", $fontColor="#FFFFFF", $borderColor="#125785")
+UpdateElementStyle("external_system", $bgColor="#526371", $fontColor="#FFFFFF", $borderColor="#526371")
+UpdateElementStyle("container", $bgColor="#176593", $fontColor="#FFFFFF", $borderColor="#176593")
+UpdateElementStyle("component", $bgColor="#E4F1F7", $fontColor="#173752", $borderColor="#4881A2")
+title C4 · L3   |   Обработчик доставки
+
+Container_Boundary(bound, "Обработчик доставки") {
+  Component(loop, "Цикл обработки\n<size:11>[Component]</size>", "Python · входная точка", "По таймеру запускает обработку пакета.")
+  Component(dispatch, "Диспетчер заданий\n<size:11>[Component]</size>", "Python · Application Service", "Выбирает обработчик по типу задания.\nFR-10, FR-11")
+  Component(client, "Клиент журнала\n<size:11>[Component]</size>", "HTTPX · удалённый репозиторий", "Резервирует задачи и сохраняет исход.")
+  Component(policy, "Правила повтора\n<size:11>[Component]</size>", "Python · Domain Service", "Различают временный и постоянный сбой.")
+  Component(email, "Отправитель писем\n<size:11>[Component]</size>", "HTTPX · адаптер", "Передаёт письмо по ключу рассылки.\nFR-11")
+  Component(shipping, "Отправитель отгрузок\n<size:11>[Component]</size>", "HTTPX · адаптер", "Передаёт заявку с номером заказа.\nFR-10")
+}
+Container(web, "Веб-приложение\n<size:11>[Container: Web / API]</size>", "Python, Django")
+System_Ext(mail, "Почтовый сервис", $type="External System")
+System_Ext(wh, "Складская система", $type="External System")
+
+Rel_D(loop, dispatch, "Запускает цикл", "вызов")
+Rel_R(dispatch, client, "Берёт пакет / сохраняет исход", "вызов")
+Rel_U(dispatch, policy, "Классифицирует сбой", "вызов")
+Rel_D(dispatch, email, "Поручает отправку письма", "вызов")
+Rel_D(dispatch, shipping, "Поручает отгрузку", "вызов")
+Rel_R(client, web, "Резервирует задания / передаёт исход", "HTTPS / REST")
+Rel_D(email, mail, "Передаёт письмо с ключом", "HTTPS / REST")
+Rel_D(shipping, wh, "Передаёт заказ с ключом", "HTTPS / REST")
+@enduml
+ents-worker.puml…]()
+
 
 ### Описание компонентов
 
